@@ -1,0 +1,3 @@
+export const FREE_PLAN_MONTHLY_TRANSACTION_LIMIT = 10;
+
+export const AI_REPORT_DAILY_LIMIT = 5;

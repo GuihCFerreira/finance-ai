@@ -17,6 +17,7 @@ import { useState } from "react";
 import { ScrollArea } from "@/app/_components/ui/scroll-area";
 import Markdown from "react-markdown";
 import Link from "next/link";
+import { toast } from "sonner";
 
 interface AiReportButtonProps {
   month: string;
@@ -30,10 +31,15 @@ const AiReportButton = ({ month, hasPremiumPlan }: AiReportButtonProps) => {
   const handleGenerateReportClick = async () => {
     try {
       setReportIsLoading(true);
-      const aiReport = await generateAiReport({ month });
-      setReport(aiReport);
+      const result = await generateAiReport({ month });
+      if ("error" in result) {
+        toast.error(result.error);
+        return;
+      }
+      setReport(result.report);
     } catch (error) {
       console.error(error);
+      toast.error("Não foi possível gerar o relatório. Tente novamente.");
     } finally {
       setReportIsLoading(false);
     }
@@ -61,7 +67,7 @@ const AiReportButton = ({ month, hasPremiumPlan }: AiReportButtonProps) => {
               <Markdown>{report}</Markdown>
             </ScrollArea>
             <DialogFooter>
-              <DialogClose>
+              <DialogClose asChild>
                 <Button variant="ghost">Cancelar</Button>
               </DialogClose>
               <Button
@@ -78,12 +84,12 @@ const AiReportButton = ({ month, hasPremiumPlan }: AiReportButtonProps) => {
             <DialogHeader>
               <DialogTitle>Relatório de IA</DialogTitle>
               <DialogDescription>
-                Voce precisa de um plano premium para gerar relatórios de IA.
+                Você precisa de um plano premium para gerar relatórios de IA.
               </DialogDescription>
             </DialogHeader>
 
             <DialogFooter>
-              <DialogClose>
+              <DialogClose asChild>
                 <Button variant="ghost">Cancelar</Button>
               </DialogClose>
               <Button asChild>

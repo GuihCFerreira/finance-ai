@@ -2,6 +2,10 @@ import { db } from "@/app/_lib/prisma";
 import { TransactionType } from "@prisma/client";
 import { TotalExpensePerCategory, TransactionPercentagePerType } from "./types";
 import { auth } from "@clerk/nextjs/server";
+import { getMonthDateRange } from "@/app/_utils/date";
+
+const getPercentage = (value: number, total: number) =>
+  total > 0 ? Math.round((value / total) * 100) : 0;
 
 export const getDashboard = async (month: string) => {
   const { userId } = await auth();
@@ -10,78 +14,52 @@ export const getDashboard = async (month: string) => {
   }
   const where = {
     userId,
-    date: {
-      gte: new Date(`2025-${month}-01`),
-      lt: new Date(`2025-${month}-31`),
-    },
+    date: getMonthDateRange(month),
   };
-  const depositsTotal = Number(
-    (
-      await db.transaction.aggregate({
-        where: { ...where, type: "DEPOSIT" },
-        _sum: { amount: true },
-      })
-    )?._sum?.amount,
-  );
-  const investmentsTotal = Number(
-    (
-      await db.transaction.aggregate({
-        where: { ...where, type: "INVESTMENT" },
-        _sum: { amount: true },
-      })
-    )?._sum?.amount,
-  );
-  const expensesTotal = Number(
-    (
-      await db.transaction.aggregate({
-        where: { ...where, type: "EXPENSE" },
-        _sum: { amount: true },
-      })
-    )?._sum?.amount,
-  );
-  const balance = depositsTotal - investmentsTotal - expensesTotal;
-  const transactionsTotal = Number(
-    (
-      await db.transaction.aggregate({
+  const [totalsPerType, expensesPerCategory, lastTransactions] =
+    await Promise.all([
+      db.transaction.groupBy({
+        by: ["type"],
         where,
         _sum: { amount: true },
-      })
-    )._sum.amount,
-  );
+      }),
+      db.transaction.groupBy({
+        by: ["category"],
+        where: { ...where, type: TransactionType.EXPENSE },
+        _sum: { amount: true },
+      }),
+      db.transaction.findMany({
+        where,
+        orderBy: { date: "desc" },
+        take: 15,
+      }),
+    ]);
+  const getTotalByType = (type: TransactionType) =>
+    Number(
+      totalsPerType.find((total) => total.type === type)?._sum.amount ?? 0,
+    );
+  const depositsTotal = getTotalByType(TransactionType.DEPOSIT);
+  const investmentsTotal = getTotalByType(TransactionType.INVESTMENT);
+  const expensesTotal = getTotalByType(TransactionType.EXPENSE);
+  const balance = depositsTotal - investmentsTotal - expensesTotal;
+  const transactionsTotal = depositsTotal + investmentsTotal + expensesTotal;
   const typesPercentage: TransactionPercentagePerType = {
-    [TransactionType.DEPOSIT]: Math.round(
-      (Number(depositsTotal || 0) / Number(transactionsTotal)) * 100,
-    ),
-    [TransactionType.EXPENSE]: Math.round(
-      (Number(expensesTotal || 0) / Number(transactionsTotal)) * 100,
-    ),
-    [TransactionType.INVESTMENT]: Math.round(
-      (Number(investmentsTotal || 0) / Number(transactionsTotal)) * 100,
+    [TransactionType.DEPOSIT]: getPercentage(depositsTotal, transactionsTotal),
+    [TransactionType.EXPENSE]: getPercentage(expensesTotal, transactionsTotal),
+    [TransactionType.INVESTMENT]: getPercentage(
+      investmentsTotal,
+      transactionsTotal,
     ),
   };
-  const totalExpensePerCategory: TotalExpensePerCategory[] = (
-    await db.transaction.groupBy({
-      by: ["category"],
-      where: {
-        ...where,
-        type: TransactionType.EXPENSE,
-      },
-      _sum: {
-        amount: true,
-      },
-    })
-  ).map((category) => ({
-    category: category.category,
-    totalAmount: Number(category._sum.amount),
-    percentageOfTotal: Math.round(
-      (Number(category._sum.amount) / Number(expensesTotal)) * 100,
-    ),
-  }));
-  const lastTransactions = await db.transaction.findMany({
-    where,
-    orderBy: { date: "desc" },
-    take: 15,
-  });
+  const totalExpensePerCategory: TotalExpensePerCategory[] =
+    expensesPerCategory.map((category) => ({
+      category: category.category,
+      totalAmount: Number(category._sum.amount ?? 0),
+      percentageOfTotal: getPercentage(
+        Number(category._sum.amount ?? 0),
+        expensesTotal,
+      ),
+    }));
   return {
     balance,
     depositsTotal,

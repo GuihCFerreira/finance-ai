@@ -1,5 +1,5 @@
-import { auth, clerkClient } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { getCurrentUser, hasPremiumPlan } from "../_data/get-current-user";
 import Navbar from "../_components/navbar";
 import SummaryCards from "./_components/summary-cards";
 import TimeSelect from "./_components/time-select";
@@ -21,17 +21,18 @@ const Home = async ({ searchParams }: HomeProps) => {
     ? resolvedSearchParams?.month
     : "01";
 
-  const { userId } = await auth();
-  if (!userId) {
+  const user = await getCurrentUser();
+  if (!user) {
     redirect("/login");
   }
   const monthIsInvalid = !month || !isMatch(month, "MM");
   if (monthIsInvalid) {
-    redirect(`?month=${new Date().getMonth() + 1}`);
+    redirect(`?month=${String(new Date().getMonth() + 1).padStart(2, "0")}`);
   }
-  const dashboard = await getDashboard(month);
-  const userCanAddTransaction = await canUserAddTransaction();
-  const user = await (await clerkClient()).users.getUser(userId);
+  const [dashboard, userCanAddTransaction] = await Promise.all([
+    getDashboard(month),
+    canUserAddTransaction(),
+  ]);
   return (
     <>
       <Navbar />
@@ -41,9 +42,7 @@ const Home = async ({ searchParams }: HomeProps) => {
           <div className="flex items-center gap-3">
             <AiReportButton
               month={month}
-              hasPremiumPlan={
-                user.publicMetadata.subscriptionPlan === "premium"
-              }
+              hasPremiumPlan={hasPremiumPlan(user)}
             />
             <TimeSelect />
           </div>

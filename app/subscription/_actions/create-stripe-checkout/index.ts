@@ -1,36 +1,36 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
-import Stripe from "stripe";
+import { getEnv } from "@/app/_lib/env";
+import { getStripe } from "@/app/_lib/stripe";
+import { getCurrentUser, hasPremiumPlan } from "@/app/_data/get-current-user";
 
 export const createStripeCheckout = async () => {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
+  const user = await getCurrentUser();
+  if (!user) throw new Error("Unauthorized");
 
-  if (!process.env.STRIPE_SECRET_KEY)
-    throw new Error("Stripe secret key not found");
+  if (hasPremiumPlan(user)) throw new Error("User already has a premium plan");
 
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-    apiVersion: "2024-12-18.acacia",
-  });
+  const { APP_URL, STRIPE_PREMIUM_PLAN_PRICE_ID } = getEnv();
 
-  const session = await stripe.checkout.sessions.create({
+  const session = await getStripe().checkout.sessions.create({
     payment_method_types: ["card"],
     mode: "subscription",
-    success_url: process.env.APP_URL,
-    cancel_url: process.env.APP_URL,
+    success_url: APP_URL,
+    cancel_url: APP_URL,
     subscription_data: {
       metadata: {
-        clerk_user_id: userId,
+        clerk_user_id: user.id,
       },
     },
     line_items: [
       {
-        price: process.env.STRIPE_PREMIUM_PLAN_PRICE_ID,
+        price: STRIPE_PREMIUM_PLAN_PRICE_ID,
         quantity: 1,
       },
     ],
   });
 
-  return { sessionId: session.id };
+  if (!session.url) throw new Error("Stripe checkout URL not found");
+
+  return { url: session.url };
 };
