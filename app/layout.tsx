@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Mulish } from "next/font/google";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
-import { dark } from "@clerk/themes";
+import { dark } from "@clerk/ui/themes";
 import { Toaster } from "sonner";
 
 const mulish = Mulish({
@@ -26,7 +26,7 @@ export default function RootLayout({
       <body className={`${mulish.className} dark antialiased`}>
         <ClerkProvider
           appearance={{
-            baseTheme: dark,
+            theme: dark,
           }}
         >
           <div className="flex h-full flex-col overflow-hidden">{children}</div>
