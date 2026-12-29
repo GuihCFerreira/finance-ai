@@ -11,7 +11,7 @@ const SubscriptionPage = async () => {
   const { userId } = await auth();
   if (!userId) redirect("/login");
 
-  const user = await clerkClient().users.getUser(userId);
+  const user = await (await clerkClient()).users.getUser(userId);
   const currentMonthTransactions = await getCurrentMonthTransaction();
   const hasPremiumPlan = user?.publicMetadata.subscriptionPlan === "premium";
 

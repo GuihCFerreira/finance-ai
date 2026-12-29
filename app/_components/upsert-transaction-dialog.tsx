@@ -56,22 +56,22 @@ const formSchema = z.object({
   }),
   amount: z
     .number({
-      required_error: "O valor é obrigatório.",
+      error: "O valor é obrigatório.",
     })
     .positive({
-      message: "O valor deve ser positivo.",
+      error: "O valor deve ser positivo.",
     }),
-  type: z.nativeEnum(TransactionType, {
-    required_error: "O tipo é obrigatório.",
+  type: z.enum(TransactionType, {
+    error: "O tipo é obrigatório.",
   }),
-  category: z.nativeEnum(TransactionCategory, {
-    required_error: "A categoria é obrigatória.",
+  category: z.enum(TransactionCategory, {
+    error: "A categoria é obrigatória.",
   }),
-  paymentMethod: z.nativeEnum(TransactionPaymentMethod, {
-    required_error: "O método de pagamento é obrigatório.",
+  paymentMethod: z.enum(TransactionPaymentMethod, {
+    error: "O método de pagamento é obrigatório.",
   }),
   date: z.date({
-    required_error: "A data é obrigatória.",
+    error: "A data é obrigatória.",
   }),
 });
 

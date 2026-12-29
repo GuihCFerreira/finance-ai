@@ -2,37 +2,31 @@
 
 import { db } from "@/app/_lib/prisma";
 import { auth } from "@clerk/nextjs/server";
-import {
-  TransactionCategory,
-  TransactionPaymentMethod,
-  TransactionType,
-} from "@prisma/client";
-import { upsertTransactionSchema } from "./schema";
+import { UpsertTransactionSchema, upsertTransactionSchema } from "./schema";
 import { revalidatePath } from "next/cache";
+import { canUserAddTransaction } from "@/app/_data/can-user-add-transaction";
 
-interface UpsertTransactionParams {
-  id?: string;
-  name: string;
-  amount: number;
-  type: TransactionType;
-  category: TransactionCategory;
-  paymentMethod: TransactionPaymentMethod;
-  date: Date;
-}
-
-export const upsertTransaction = async (params: UpsertTransactionParams) => {
-  upsertTransactionSchema.parse(params);
+export const upsertTransaction = async (params: UpsertTransactionSchema) => {
+  const { id, ...data } = upsertTransactionSchema.parse(params);
   const { userId } = await auth();
 
   if (!userId) throw new Error("Usuário não autenticado");
 
-  await db.transaction.upsert({
-    update: params,
-    create: { ...params, userId },
-    where: {
-      id: params?.id ?? "",
-    },
-  });
+  if (id) {
+    const { count } = await db.transaction.updateMany({
+      where: { id, userId },
+      data,
+    });
+    if (count === 0) throw new Error("Transação não encontrada");
+  } else {
+    if (!(await canUserAddTransaction())) {
+      throw new Error("Limite de transações do plano atingido");
+    }
+    await db.transaction.create({
+      data: { ...data, userId },
+    });
+  }
 
   revalidatePath("/transactions");
+  revalidatePath("/");
 };

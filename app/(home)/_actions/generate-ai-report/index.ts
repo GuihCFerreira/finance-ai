@@ -14,7 +14,7 @@ export const generateAiReport = async ({ month }: GenerateAiReportSchema) => {
   if (!userId) {
     throw new Error("Unauthorized");
   }
-  const user = await clerkClient().users.getUser(userId);
+  const user = await (await clerkClient()).users.getUser(userId);
   const hasPremiumPlan = user.publicMetadata.subscriptionPlan === "premium";
   if (!hasPremiumPlan) {
     throw new Error("You need a premium plan to generate AI reports");
@@ -26,16 +26,15 @@ export const generateAiReport = async ({ month }: GenerateAiReportSchema) => {
   const openAi = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
   });
-  // pegar as transações do mês recebido
   const transactions = await db.transaction.findMany({
     where: {
+      userId,
       date: {
         gte: new Date(`2025-${month}-01`),
         lt: new Date(`2025-${month}-31`),
       },
     },
   });
-  // mandar as transações para o ChatGPT e pedir para ele gerar um relatório com insights
   const content = `Gere um relatório com insights sobre as minhas finanças, com dicas e orientações de como melhorar minha vida financeira. As transações estão divididas por ponto e vírgula. A estrutura de cada uma é {DATA}-{TIPO}-{VALOR}-{CATEGORIA}. São elas:
   ${transactions
     .map(
@@ -57,6 +56,5 @@ export const generateAiReport = async ({ month }: GenerateAiReportSchema) => {
       },
     ],
   });
-  // pegar o relatório gerado pelo ChatGPT e retornar para o usuário
   return completion.choices[0].message.content;
 };
