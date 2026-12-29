@@ -54,7 +54,7 @@
     "eslint-config-next": "^15.5.31",
     "git-commit-msg-linter": "^5.0.8",
     "husky": "^9.1.7",
-    "lint-staged": "^12.3.2",
+    "lint-staged": "^17.7.1",
     "postcss": "^8.5.23",
     "prettier": "^3.4.2",
     "prettier-plugin-tailwindcss": "^0.6.9",
