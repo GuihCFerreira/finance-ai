@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/app/_components/ui/select";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 const MONTH_OPTIONS = [
   { value: "01", label: "Janeiro" },
@@ -24,20 +24,19 @@ const MONTH_OPTIONS = [
   { value: "12", label: "Dezembro" },
 ];
 
-const TimeSelect = () => {
+interface TimeSelectProps {
+  month: string;
+}
+
+const TimeSelect = ({ month }: TimeSelectProps) => {
   const { push } = useRouter();
-  const searchParams = useSearchParams();
-  const month = searchParams.get("month");
 
   const handleMonthChanged = (month: string) => {
     push(`/?month=${month}`);
   };
 
   return (
-    <Select
-      onValueChange={(value) => handleMonthChanged(value)}
-      value={month ?? "01"}
-    >
+    <Select onValueChange={(value) => handleMonthChanged(value)} value={month}>
       <SelectTrigger className="w-[150px] rounded-full">
         <SelectValue placeholder="Mês" />
       </SelectTrigger>

@@ -10,6 +10,7 @@ import ExpensesPerCategory from "./_components/expenses-per-category";
 import LastTransactions from "./_components/last-transactions";
 import { canUserAddTransaction } from "../_data/can-user-add-transaction";
 import AiReportButton from "./_components/ai-report-button";
+import { getCurrentMonth } from "../_utils/date";
 
 interface HomeProps {
   searchParams: Promise<{ month: string } | { [key: string]: string }>;
@@ -17,18 +18,16 @@ interface HomeProps {
 
 const Home = async ({ searchParams }: HomeProps) => {
   const resolvedSearchParams = await searchParams;
-  const month = resolvedSearchParams?.month
-    ? resolvedSearchParams?.month
-    : "01";
+  const monthParam = resolvedSearchParams?.month ?? getCurrentMonth();
 
   const user = await getCurrentUser();
   if (!user) {
     redirect("/login");
   }
-  const monthIsInvalid = !month || !isMatch(month, "MM");
-  if (monthIsInvalid) {
-    redirect(`?month=${String(new Date().getMonth() + 1).padStart(2, "0")}`);
+  if (!isMatch(monthParam, "MM")) {
+    redirect(`/?month=${getCurrentMonth()}`);
   }
+  const month = monthParam.padStart(2, "0");
   const [dashboard, userCanAddTransaction] = await Promise.all([
     getDashboard(month),
     canUserAddTransaction(),
@@ -44,7 +43,7 @@ const Home = async ({ searchParams }: HomeProps) => {
               month={month}
               hasPremiumPlan={hasPremiumPlan(user)}
             />
-            <TimeSelect />
+            <TimeSelect month={month} />
           </div>
         </div>
         <div className="grid h-full grid-cols-[2fr,1fr] gap-6 overflow-hidden">
